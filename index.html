@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AURUM — Mining Intelligence Platform</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+</head>
+<body>
+
+  <!-- ========== SPLASH ========== -->
+  <div id="splash" class="splash hidden">
+    <div class="splash-bg"></div>
+    <div class="splash-content">
+      <div class="splash-logo">
+        <div class="logo-icon">◈</div>
+        <h1>AURUM</h1>
+        <div class="tagline">Mining Intelligence Platform · v2.4</div>
+      </div>
+      <div class="role-cards">
+        <div class="role-card" onclick="enterRole('ceo')">
+          <div class="role-icon">◈</div>
+          <h3>Executive</h3>
+          <p>3D mine overview, KPI dashboard, cross-department visibility and messaging.</p>
+          <div class="role-badge">CEO / GM</div>
+        </div>
+        <div class="role-card" onclick="enterRole('mining')">
+          <div class="role-icon">⚙</div>
+          <h3>Mining</h3>
+          <p>Daily planning, equipment dispatch, blast &amp; prep logs, breakdown management.</p>
+          <div class="role-badge">Mining Eng.</div>
+        </div>
+        <div class="role-card" onclick="enterRole('geology')">
+          <div class="role-icon">⬡</div>
+          <h3>Grade Control</h3>
+          <p>Ore demarcation, block model, selections &amp; rejects, geological updates.</p>
+          <div class="role-badge">Geologist</div>
+        </div>
+        <div class="role-card" onclick="enterRole('processing')">
+          <div class="role-icon">⬡</div>
+          <h3>Processing</h3>
+          <p>Crusher control, mill parameters, throughput logs, plant maintenance.</p>
+          <div class="role-badge">Plant Eng.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== TOP NAV ========== -->
+  <nav class="top-nav hidden" id="topNav">
+    <div class="nav-logo" onclick="goHome()">◈ AURUM</div>
+    <div class="nav-tabs">
+      <button class="nav-tab" id="tabCeo" onclick="switchView('ceo')">Executive</button>
+      <button class="nav-tab" id="tabMining" onclick="switchView('mining')">Mining</button>
+      <button class="nav-tab" id="tabGeology" onclick="switchView('geology')">Grade Control</button>
+      <button class="nav-tab" id="tabProcessing" onclick="switchView('processing')">Processing</button>
+    </div>
+    <div class="nav-right">
+      <div class="live-badge">● LIVE</div>
+      <div>
+        <div class="nav-time" id="navTime">00:00:00</div>
+        <div class="nav-date" id="navDate">01/01/2025</div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ========== CEO VIEW ========== -->
+  <div id="view-ceo" class="view hidden">
+    <div class="ceo-layout">
+      <div class="ceo-3d-panel">
+        <div class="panel-header">
+          <span>⬡</span> Mine Overview — 3D
+          <span class="hint3d">Drag to rotate · Scroll to zoom · Click objects for info</span>
+          <div class="panel-controls">
+            <button class="ctrl-btn active" onclick="set3DLayer('all')">ALL</button>
+            <button class="ctrl-btn" onclick="set3DLayer('mine')">MINE</button>
+            <button class="ctrl-btn" onclick="set3DLayer('ore')">ORE</button>
+            <button class="ctrl-btn" onclick="set3DLayer('plant')">PLANT</button>
+          </div>
+        </div>
+        <canvas id="mineCanvas"></canvas>
+        <div id="tooltip3d" class="tooltip3d hidden"></div>
+        <div id="panel3dInfo" class="panel3d-info hidden">
+          <div class="p3d-header">
+            <span id="p3dTitle">Object Details</span>
+            <button onclick="close3DInfo()">✕</button>
+          </div>
+          <div id="p3dContent"></div>
+          <button class="msg-btn" onclick="openMessageTo()">✉ Message Department</button>
+        </div>
+      </div>
+      <div class="ceo-right">
+        <div class="kpi-row">
+          <div class="kpi-card">
+            <div class="kpi-label">Ore Mined</div>
+            <div class="kpi-value" id="kv-tonnage">—</div>
+            <div class="kpi-unit">tonnes today</div>
+            <div class="kpi-delta positive">▲ +2.4% vs plan</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Avg Grade</div>
+            <div class="kpi-value" id="kv-grade">—</div>
+            <div class="kpi-unit">g/t Au</div>
+            <div class="kpi-delta positive">▲ +0.06 vs plan</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Recovery</div>
+            <div class="kpi-value" id="kv-recovery">—</div>
+            <div class="kpi-unit">%</div>
+            <div class="kpi-delta positive">▲ On target</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Gold Produced</div>
+            <div class="kpi-value" id="kv-gold">—</div>
+            <div class="kpi-unit">oz Au</div>
+            <div class="kpi-delta positive">▲ +12 oz vs yesterday</div>
+          </div>
+        </div>
+        <div class="charts-row">
+          <div class="chart-box">
+            <div class="chart-title">Weekly Tonnage (Planned vs Actual)</div>
+            <canvas id="chartTonnage" height="100"></canvas>
+          </div>
+          <div class="chart-box">
+            <div class="chart-title">Grade Trend g/t</div>
+            <canvas id="chartGrade" height="100"></canvas>
+          </div>
+        </div>
+        <div class="reports-section">
+          <div class="section-header">
+            ⬡ Department Reports
+            <div class="dept-filters">
+              <button class="df active" onclick="filterReports('all')">All</button>
+              <button class="df" onclick="filterReports('mining')">Mining</button>
+              <button class="df" onclick="filterReports('geology')">Geology</button>
+              <button class="df" onclick="filterReports('processing')">Process</button>
+            </div>
+          </div>
+          <div class="reports-feed" id="reportsFeed"></div>
+        </div>
+        <div class="msg-center">
+          <div class="section-header">✉ Message Center</div>
+          <div class="msg-list" id="msgList"></div>
+          <div class="msg-compose">
+            <select id="msgTo">
+              <option value="mining">→ Mining</option>
+              <option value="geology">→ Grade Control</option>
+              <option value="processing">→ Processing</option>
+            </select>
+            <textarea id="msgBody" placeholder="Type your message to department..."></textarea>
+            <button onclick="sendCEOMessage()">✉ SEND MESSAGE</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== MINING VIEW ========== -->
+  <div id="view-mining" class="view hidden">
+    <div class="eng-layout">
+      <div class="eng-sidebar">
+        <div class="sidebar-title">⚙ MINING</div>
+        <div class="eng-nav">
+          <button class="eng-navbtn active" onclick="miningSection('dailyplan')">Daily Plan</button>
+          <button class="eng-navbtn" onclick="miningSection('equipment')">Equipment Dispatch</button>
+          <button class="eng-navbtn" onclick="miningSection('blast')">Blast &amp; Prep</button>
+          <button class="eng-navbtn" onclick="miningSection('breakdown')">Breakdowns</button>
+          <button class="eng-navbtn" onclick="miningSection('reports')">Reports</button>
+          <button class="eng-navbtn" onclick="miningSection('messages')">Messages</button>
+        </div>
+        <div class="sidebar-status">
+          <div class="ss-item"><span>Shift</span><span id="mShift">Day</span></div>
+          <div class="ss-item"><span>Active Equip</span><span id="mActiveEquip">10</span></div>
+          <div class="ss-item"><span>Breakdowns</span><span id="mBreakdowns" class="red">1</span></div>
+          <div class="ss-item"><span>Plan Target</span><span>8,500 t</span></div>
+        </div>
+      </div>
+      <div class="eng-main" id="miningMain"></div>
+    </div>
+  </div>
+
+  <!-- ========== GEOLOGY VIEW ========== -->
+  <div id="view-geology" class="view hidden">
+    <div class="eng-layout">
+      <div class="eng-sidebar geo-sidebar">
+        <div class="sidebar-title">⬡ GEO</div>
+        <div class="eng-nav">
+          <button class="eng-navbtn active" onclick="geoSection('demarcation')">Ore Demarcation</button>
+          <button class="eng-navbtn" onclick="geoSection('blockmodel')">Block Model</button>
+          <button class="eng-navbtn" onclick="geoSection('selection')">Selections</button>
+          <button class="eng-navbtn" onclick="geoSection('updates')">Daily Updates</button>
+          <button class="eng-navbtn" onclick="geoSection('messages')">Messages</button>
+        </div>
+        <div class="sidebar-status">
+          <div class="ss-item"><span>Active Zones</span><span id="gActiveZones">4</span></div>
+          <div class="ss-item"><span>Avg Grade</span><span id="gAvgGrade">2.38 g/t</span></div>
+          <div class="ss-item"><span>Ore Sent</span><span id="gOreSent">2,500t</span></div>
+        </div>
+      </div>
+      <div class="eng-main" id="geoMain"></div>
+    </div>
+  </div>
+
+  <!-- ========== PROCESSING VIEW ========== -->
+  <div id="view-processing" class="view hidden">
+    <div class="eng-layout">
+      <div class="eng-sidebar proc-sidebar">
+        <div class="sidebar-title">⬡ PLANT</div>
+        <div class="eng-nav">
+          <button class="eng-navbtn active" onclick="procSection('crushing')">Crushing &amp; Feed</button>
+          <button class="eng-navbtn" onclick="procSection('processing')">Processing Params</button>
+          <button class="eng-navbtn" onclick="procSection('throughput')">Throughput Log</button>
+          <button class="eng-navbtn" onclick="procSection('maintenance')">Maintenance</button>
+          <button class="eng-navbtn" onclick="procSection('messages')">Messages</button>
+        </div>
+        <div class="sidebar-status">
+          <div class="ss-item"><span>Feed Rate</span><span id="pFeedRate">420 t/h</span></div>
+          <div class="ss-item"><span>Recovery</span><span id="pRecovery">91.4%</span></div>
+          <div class="ss-item"><span>Status</span><span id="pStatus" class="green">Running</span></div>
+        </div>
+      </div>
+      <div class="eng-main" id="procMain"></div>
+    </div>
+  </div>
+
+  <!-- ========== MODAL ========== -->
+  <div id="msgModal" class="modal hidden">
+    <div class="modal-box">
+      <div class="modal-header">
+        ✉ Compose Message
+        <button onclick="closeModal('msgModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <label>To</label>
+        <select id="modalMsgTo">
+          <option value="ceo">CEO</option>
+          <option value="mining">Mining</option>
+          <option value="geology">Grade Control</option>
+          <option value="processing">Processing</option>
+        </select>
+        <label>Subject</label>
+        <input type="text" id="modalMsgSubject" placeholder="Subject...">
+        <label>Message</label>
+        <textarea id="modalMsgBody" placeholder="Type your message..."></textarea>
+        <div class="btn-row">
+          <button class="primary-btn" onclick="sendModalMessage()">SEND MESSAGE</button>
+          <button class="secondary-btn" onclick="closeModal('msgModal')">CANCEL</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== TOAST ========== -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
